@@ -2,18 +2,10 @@ import SwiftUI
 import AppKit
 import Combine
 
-@main
-struct ClaudeTrackerApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    // No window scenes — the menu bar item and the floating pill are both
-    // managed by AppDelegate via AppKit. Settings is just a placeholder scene.
-    var body: some Scene {
-        Settings { EmptyView() }
-    }
-}
-
 /// Owns the menu-bar status item (classic NSStatusItem — far more reliable than
-/// SwiftUI's MenuBarExtra) and the floating dot pill.
+/// SwiftUI's MenuBarExtra) and the floating dot pill. Wired up from main.swift
+/// via a plain AppKit entry point (a SwiftUI App with no real scene doesn't
+/// reliably fire the launch lifecycle).
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
