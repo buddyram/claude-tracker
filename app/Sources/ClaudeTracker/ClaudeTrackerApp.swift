@@ -23,12 +23,10 @@ struct ClaudeTrackerApp: App {
         Window("Claude Sessions", id: "sessions") {
             CompactGridView()
                 .environmentObject(store)
-                .frame(minWidth: 44, minHeight: 30)
                 .onAppear { store.start() }
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
-        .defaultSize(width: 120, height: 44)
     }
 }
 
