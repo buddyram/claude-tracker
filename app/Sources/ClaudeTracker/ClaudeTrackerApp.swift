@@ -21,12 +21,14 @@ struct ClaudeTrackerApp: App {
         .menuBarExtraStyle(.window)
 
         Window("Claude Sessions", id: "sessions") {
-            SessionListView()
+            CompactGridView()
                 .environmentObject(store)
-                .frame(minWidth: 340, minHeight: 260)
+                .frame(minWidth: 44, minHeight: 30)
                 .onAppear { store.start() }
         }
-        .windowResizability(.contentMinSize)
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentSize)
+        .defaultSize(width: 120, height: 44)
     }
 }
 

@@ -170,6 +170,70 @@ struct MenuPanel: View {
     }
 }
 
+/// A minimal wrapping layout — packs dots left-to-right, wraps to a new row
+/// when the window is too narrow. Lets the window shrink to just the dots.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        var rowWidth: CGFloat = 0, rowHeight: CGFloat = 0
+        var totalWidth: CGFloat = 0, totalHeight: CGFloat = 0
+        for sv in subviews {
+            let s = sv.sizeThatFits(.unspecified)
+            if rowWidth > 0, rowWidth + spacing + s.width > maxWidth {
+                totalWidth = max(totalWidth, rowWidth)
+                totalHeight += rowHeight + spacing
+                rowWidth = 0; rowHeight = 0
+            }
+            rowWidth += (rowWidth > 0 ? spacing : 0) + s.width
+            rowHeight = max(rowHeight, s.height)
+        }
+        totalWidth = max(totalWidth, rowWidth)
+        totalHeight += rowHeight
+        return CGSize(width: totalWidth, height: totalHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, rowHeight: CGFloat = 0
+        for sv in subviews {
+            let s = sv.sizeThatFits(.unspecified)
+            if x > bounds.minX, x + s.width > bounds.maxX {
+                x = bounds.minX; y += rowHeight + spacing; rowHeight = 0
+            }
+            sv.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
+            x += s.width + spacing
+            rowHeight = max(rowHeight, s.height)
+        }
+    }
+}
+
+/// The compact window: one animated dot per session, packed as tightly as
+/// possible. Hover a dot for its project + state.
+struct CompactGridView: View {
+    @EnvironmentObject var store: SessionStore
+
+    var body: some View {
+        Group {
+            if store.sessions.isEmpty {
+                StatusDot(status: .unknown, size: 9)
+                    .opacity(0.4)
+            } else {
+                FlowLayout(spacing: 5) {
+                    ForEach(store.sessions) { s in
+                        StatusDot(status: s.state, size: 11)
+                            .frame(width: 16, height: 16)   // room for pulse/glow
+                            .help("\(s.project.isEmpty ? "(no project)" : s.project) — \(s.state.label)")
+                    }
+                }
+            }
+        }
+        .padding(7)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.ultraThinMaterial)
+    }
+}
+
 /// The aggregate glyph shown in the menu bar itself. Static (no animation —
 /// animating a status item is glitchy and power-hungry); shape + color + a
 /// session count keep it legible in every state.
