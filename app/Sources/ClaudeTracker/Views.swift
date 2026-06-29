@@ -165,17 +165,34 @@ struct MenuPanel: View {
     }
 }
 
-/// The aggregate dot shown in the menu bar itself.
+/// The aggregate glyph shown in the menu bar itself. Static (no animation —
+/// animating a status item is glitchy and power-hungry); shape + color + a
+/// session count keep it legible in every state.
 struct MenuBarLabel: View {
     @EnvironmentObject var store: SessionStore
 
     var body: some View {
-        HStack(spacing: 3) {
-            StatusDot(status: store.aggregateStatus, size: 9)
-            if store.attentionCount > 0 {
-                Text("\(store.attentionCount)")
-                    .font(.system(size: 11, weight: .bold))
+        HStack(spacing: 4) {
+            Image(systemName: glyph)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(store.aggregateStatus.color)
+            if !store.sessions.isEmpty {
+                Text("\(store.sessions.count)")
+                    .font(.system(size: 12, weight: .semibold))
+                    .monospacedDigit()
             }
+        }
+    }
+
+    /// Distinct shape per state so it reads even in monochrome / at a glance.
+    private var glyph: String {
+        switch store.aggregateStatus {
+        case .permission: return "bell.badge.fill"     // needs you
+        case .working:    return "bolt.fill"            // active
+        case .waiting:    return "ellipsis.circle.fill" // your turn
+        case .idle:       return "checkmark.circle.fill"// done
+        case .stale:      return "moon.zzz.fill"
+        case .unknown:    return "circle.dashed"
         }
     }
 }
