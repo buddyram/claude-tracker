@@ -145,7 +145,12 @@ struct MenuPanel: View {
             SessionListView(showFooter: false)
             Divider()
             HStack {
-                Button("Open Window") { openWindow(id: "sessions") }
+                Button("Open Window") {
+                    openWindow(id: "sessions")
+                    // Accessory apps don't activate on their own — without this
+                    // the window opens behind everything (or seems to do nothing).
+                    NSApp.activate(ignoringOtherApps: true)
+                }
                     .buttonStyle(.plain)
                     .font(.system(size: 11))
                 Spacer()
