@@ -1,32 +1,6 @@
 import SwiftUI
 import AppKit
 
-/// Reaches the underlying NSWindow to make the compact window a chrome-less,
-/// non-resizable, translucent floating pill (no close/minimize/zoom buttons).
-struct WindowConfigurator: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView()
-        DispatchQueue.main.async {
-            guard let w = view.window else { return }
-            w.styleMask.remove(.resizable)
-            w.titleVisibility = .hidden
-            w.titlebarAppearsTransparent = true
-            w.standardWindowButton(.closeButton)?.isHidden = true
-            w.standardWindowButton(.miniaturizeButton)?.isHidden = true
-            w.standardWindowButton(.zoomButton)?.isHidden = true
-            w.isMovableByWindowBackground = true     // drag the pill anywhere
-            w.isOpaque = false
-            w.backgroundColor = .clear               // let the rounded material show
-            w.hasShadow = true
-            w.level = .floating                      // stay above normal windows
-            w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        }
-        return view
-    }
-
-    func updateNSView(_ nsView: NSView, context: Context) {}
-}
-
 /// A colored status dot with state-specific animation:
 /// blinking (permission), pulsing (working), gentle breathe (waiting), static otherwise.
 struct StatusDot: View {
@@ -165,19 +139,13 @@ struct SessionListView: View {
 /// The menu-bar dropdown panel: the list plus an "Open Window" affordance.
 struct MenuPanel: View {
     @EnvironmentObject var store: SessionStore
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(spacing: 0) {
             SessionListView(showFooter: false)
             Divider()
             HStack {
-                Button("Open Window") {
-                    openWindow(id: "sessions")
-                    // Accessory apps don't activate on their own — without this
-                    // the window opens behind everything (or seems to do nothing).
-                    NSApp.activate(ignoringOtherApps: true)
-                }
+                Button("Open Window") { PanelController.shared.toggle() }
                     .buttonStyle(.plain)
                     .font(.system(size: 11))
                 Spacer()
@@ -256,12 +224,12 @@ struct CompactGridView: View {
             }
         }
         .padding(8)
+        .frame(maxWidth: 220)   // wrap into rows instead of one ever-wider strip
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(.ultraThinMaterial)
         )
-        .fixedSize()
-        .background(WindowConfigurator())
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

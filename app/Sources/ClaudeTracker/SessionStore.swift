@@ -5,6 +5,9 @@ import Combine
 /// publishes the current set of sessions. Polls on a short timer — the state
 /// directory is tiny, so this is far simpler than FSEvents and plenty fast.
 final class SessionStore: ObservableObject {
+    /// Shared instance so the menu bar and the AppKit panel render the same data.
+    static let shared = SessionStore()
+
     @Published private(set) var sessions: [Session] = []
 
     /// Drop sessions we haven't heard from in this long — covers crashed

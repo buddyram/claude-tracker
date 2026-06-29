@@ -5,7 +5,7 @@ import AppKit
 struct ClaudeTrackerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var store: SessionStore = {
-        let s = SessionStore()
+        let s = SessionStore.shared
         s.start()
         return s
     }()
@@ -19,14 +19,9 @@ struct ClaudeTrackerApp: App {
                 .environmentObject(store)
         }
         .menuBarExtraStyle(.window)
-
-        Window("Claude Sessions", id: "sessions") {
-            CompactGridView()
-                .environmentObject(store)
-                .onAppear { store.start() }
-        }
-        .windowStyle(.hiddenTitleBar)
-        .windowResizability(.contentSize)
+        // The detachable view is a custom borderless NSPanel (see PanelController),
+        // not a SwiftUI Window scene — that's the only way to get a truly
+        // chrome-less, title-bar-free translucent pill.
     }
 }
 
