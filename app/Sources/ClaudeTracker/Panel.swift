@@ -58,8 +58,24 @@ final class PanelController {
         p.hidesOnDeactivate = false
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         p.contentView = hosting
-        p.setContentSize(hosting.fittingSize)
-        p.setFrameAutosaveName("ClaudeTrackerPanel")   // remember position
+
+        // Size to the SwiftUI content, but guard against a 0×0 fitting size
+        // before first layout (which would make the window invisible).
+        hosting.layoutSubtreeIfNeeded()
+        let fitted = hosting.fittingSize
+        let size = (fitted.width > 10 && fitted.height > 10)
+            ? fitted : NSSize(width: 120, height: 48)
+        p.setContentSize(size)
+
+        // Pin to the top-center of the PRIMARY screen (the one with the menu
+        // bar — its frame origin is always (0,0)), so it lands on the display
+        // the user is actually looking at. NSScreen.main can be a side monitor.
+        let primary = NSScreen.screens.first { $0.frame.origin == .zero }
+            ?? NSScreen.main
+        if let vf = primary?.visibleFrame {
+            p.setFrameOrigin(NSPoint(x: vf.midX - size.width / 2,
+                                     y: vf.maxY - size.height - 8))
+        }
         panel = p
     }
 }
