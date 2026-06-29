@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 /// The status of a single Claude Code session, in priority order.
 enum Status: String {
@@ -50,6 +51,29 @@ enum Status: String {
     /// States that should pull the user's eye to the menu bar.
     var needsAttention: Bool {
         self == .permission || self == .waiting
+    }
+
+    /// Distinct SF Symbol per state — used for the menu-bar status item.
+    var symbolName: String {
+        switch self {
+        case .permission: return "bell.badge.fill"
+        case .working:    return "bolt.fill"
+        case .waiting:    return "ellipsis.circle.fill"
+        case .idle:       return "checkmark.circle.fill"
+        case .stale:      return "moon.zzz.fill"
+        case .unknown:    return "circle.dashed"
+        }
+    }
+
+    var nsColor: NSColor {
+        switch self {
+        case .permission: return .systemRed
+        case .working:    return .systemBlue
+        case .waiting:    return .systemOrange
+        case .idle:       return .systemGreen
+        case .stale:      return .systemGray
+        case .unknown:    return .secondaryLabelColor
+        }
     }
 }
 

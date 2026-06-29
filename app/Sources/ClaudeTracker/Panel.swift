@@ -14,6 +14,8 @@ final class PanelController {
     static let shared = PanelController()
     private var panel: FloatingPanel?
 
+    var isVisible: Bool { panel?.isVisible ?? false }
+
     func toggle() {
         if let panel, panel.isVisible {
             panel.orderOut(nil)
@@ -22,10 +24,17 @@ final class PanelController {
         }
     }
 
+    /// Show and focus (used when the user explicitly opens it).
     func show() {
         if panel == nil { build() }
         panel?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// Show without stealing focus — for auto-opening at login.
+    func showPassively() {
+        if panel == nil { build() }
+        panel?.orderFrontRegardless()
     }
 
     private func build() {
