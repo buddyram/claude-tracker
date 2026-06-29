@@ -29,6 +29,13 @@
         ]
       }
     ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python3 /ABSOLUTE/PATH/TO/claude-tracker/hook/ct-permission.py" }
+        ]
+      }
+    ],
     "Notification": [
       {
         "matcher": "permission_prompt",

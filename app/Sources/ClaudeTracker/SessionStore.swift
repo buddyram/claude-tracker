@@ -9,6 +9,7 @@ final class SessionStore: ObservableObject {
     static let shared = SessionStore()
 
     @Published private(set) var sessions: [Session] = []
+    @Published var permissionMode: PermissionMode = .terminal
 
     /// Drop sessions we haven't heard from in this long — covers crashed
     /// sessions that never delivered a SessionEnd event.
@@ -69,10 +70,15 @@ final class SessionStore: ObservableObject {
                 state: Status(raw: raw["state"] as? String ?? "unknown"),
                 event: raw["event"] as? String ?? "",
                 tool: raw["tool"] as? String ?? "",
-                timestamp: ts
+                timestamp: ts,
+                requestId: raw["request_id"] as? String,
+                awaiting: raw["awaiting"] as? Bool ?? false
             )
             loaded.append(session)
         }
+
+        let m = Config.mode()
+        if m != permissionMode { permissionMode = m }
 
         // Attention first, then most-recently-active.
         loaded.sort {
@@ -83,6 +89,24 @@ final class SessionStore: ObservableObject {
         }
 
         self.sessions = loaded
+    }
+
+    /// Flip the permission mode (writes config.json, which the hook reads).
+    func setPermissionMode(_ mode: PermissionMode) {
+        Config.setMode(mode)
+        permissionMode = mode
+    }
+
+    /// Answer a pending PermissionRequest — the blocking hook is polling for this.
+    func decide(_ session: Session, allow: Bool) {
+        guard let rid = session.requestId else { return }
+        let dir = stateDir.deletingLastPathComponent().appendingPathComponent("decisions")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent("\(rid).json")
+        let payload = ["behavior": allow ? "allow" : "deny"]
+        if let data = try? JSONSerialization.data(withJSONObject: payload) {
+            try? data.write(to: url)
+        }
     }
 
     /// Highest-priority state across all sessions — drives the menu-bar icon.

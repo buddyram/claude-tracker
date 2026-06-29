@@ -62,6 +62,8 @@ struct Session: Identifiable {
     let event: String       // last hook event name
     let tool: String        // last tool name (if any)
     let timestamp: Date
+    let requestId: String?  // set while a PermissionRequest is pending
+    let awaiting: Bool      // true when the app should offer Allow/Deny
 
     var age: TimeInterval { Date().timeIntervalSince(timestamp) }
 }

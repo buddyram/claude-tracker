@@ -44,6 +44,24 @@ State mapping:
 Because `SessionEnd` is not delivered on crashes/`SIGKILL`, the app also
 garbage-collects any session file with no events for 30 minutes.
 
+## Approving permissions from the tracker
+
+A **Permissions** toggle in the menu switches between two modes
+(stored in `~/.claude-tracker/config.json`, read live by the hook):
+
+- **Terminal only** (default) — permission prompts appear in the terminal as
+  usual; the tracker just shows the red "needs permission" state.
+- **Approve here** — the `PermissionRequest` hook (`hook/ct-permission.py`)
+  pauses the session and surfaces ✓/✗ buttons on that session in the tracker.
+  Click to allow/deny. If you don't click within `fallback_timeout` seconds
+  (default 20), the hook exits without a decision and the normal terminal
+  prompt appears — so the tracker is optional, never required.
+
+The hook fails open: any error exits with no decision, leaving the normal
+terminal prompt. Approving a prompt that is *already* visible in the terminal
+isn't possible — the decision is made synchronously inside the hook, before the
+prompt would render.
+
 ## Setup
 
 1. **Hooks** — merge the entries from `hook/settings.snippet.json` into your

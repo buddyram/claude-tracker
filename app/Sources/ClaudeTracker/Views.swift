@@ -53,6 +53,30 @@ struct StatusDot: View {
     }
 }
 
+/// Allow / Deny buttons shown while a session awaits a permission decision.
+struct DecisionButtons: View {
+    let session: Session
+    @EnvironmentObject var store: SessionStore
+    var compact: Bool = false
+
+    var body: some View {
+        HStack(spacing: compact ? 3 : 6) {
+            button(systemName: "checkmark.circle.fill", tint: .green, allow: true)
+            button(systemName: "xmark.circle.fill", tint: .red, allow: false)
+        }
+    }
+
+    private func button(systemName: String, tint: Color, allow: Bool) -> some View {
+        Button { store.decide(session, allow: allow) } label: {
+            Image(systemName: systemName)
+                .font(.system(size: compact ? 13 : 15))
+                .foregroundStyle(tint)
+        }
+        .buttonStyle(.plain)
+        .help(allow ? "Allow" : "Deny")
+    }
+}
+
 /// One row in the session list.
 struct SessionRow: View {
     let session: Session
@@ -70,9 +94,13 @@ struct SessionRow: View {
                     .lineLimit(1)
             }
             Spacer()
-            Text(session.state.label)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(session.state.color)
+            if session.awaiting {
+                DecisionButtons(session: session)
+            } else {
+                Text(session.state.label)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(session.state.color)
+            }
         }
         .padding(.vertical, 4)
         .padding(.horizontal, 8)
@@ -144,6 +172,26 @@ struct MenuPanel: View {
         VStack(spacing: 0) {
             SessionListView(showFooter: false)
             Divider()
+            Picker("", selection: Binding(
+                get: { store.permissionMode },
+                set: { store.setPermissionMode($0) }
+            )) {
+                Text("Terminal only").tag(PermissionMode.terminal)
+                Text("Approve here").tag(PermissionMode.fallback)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .font(.system(size: 11))
+            .padding(.horizontal, 10)
+            .padding(.top, 6)
+            Text(store.permissionMode == .fallback
+                 ? "Permission prompts wait ~20s for ✓/✗ here, else fall back to the terminal."
+                 : "Permission prompts appear in the terminal as usual.")
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 12)
+                .padding(.top, 2)
+            Divider().padding(.top, 6)
             HStack {
                 Button("Open Window") { PanelController.shared.toggle() }
                     .buttonStyle(.plain)
@@ -216,9 +264,18 @@ struct CompactGridView: View {
             } else {
                 FlowLayout(spacing: 5) {
                     ForEach(store.sessions) { s in
-                        StatusDot(status: s.state, size: 11)
-                            .frame(width: 16, height: 16)   // room for pulse/glow
-                            .help("\(s.project.isEmpty ? "(no project)" : s.project) — \(s.state.label)")
+                        if s.awaiting {
+                            HStack(spacing: 3) {
+                                StatusDot(status: s.state, size: 11)
+                                DecisionButtons(session: s, compact: true)
+                            }
+                            .padding(.horizontal, 3)
+                            .help("\(s.project.isEmpty ? "(no project)" : s.project) — needs permission")
+                        } else {
+                            StatusDot(status: s.state, size: 11)
+                                .frame(width: 16, height: 16)   // room for pulse/glow
+                                .help("\(s.project.isEmpty ? "(no project)" : s.project) — \(s.state.label)")
+                        }
                     }
                 }
             }
