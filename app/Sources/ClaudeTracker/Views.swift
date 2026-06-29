@@ -1,0 +1,181 @@
+import SwiftUI
+
+/// A colored status dot with state-specific animation:
+/// blinking (permission), pulsing (working), gentle breathe (waiting), static otherwise.
+struct StatusDot: View {
+    let status: Status
+    var size: CGFloat = 11
+
+    @State private var animating = false
+
+    var body: some View {
+        Circle()
+            .fill(status.color)
+            .frame(width: size, height: size)
+            .scaleEffect(scale)
+            .opacity(opacity)
+            .shadow(color: status.color.opacity(glow ? 0.7 : 0), radius: glow ? 4 : 0)
+            .animation(animation, value: animating)
+            .onAppear { animating = true }
+            .id(status)   // restart animation when the state changes
+    }
+
+    private var scale: CGFloat {
+        guard animating else { return 1 }
+        switch status {
+        case .working:    return 1.35   // pulse
+        case .permission: return 1.15
+        default:          return 1
+        }
+    }
+
+    private var opacity: Double {
+        guard animating else { return 1 }
+        switch status {
+        case .permission: return 0.25   // blink
+        case .waiting:    return 0.55    // breathe
+        default:          return 1
+        }
+    }
+
+    private var glow: Bool {
+        status == .permission || status == .working
+    }
+
+    private var animation: Animation? {
+        switch status {
+        case .permission: return .easeInOut(duration: 0.45).repeatForever(autoreverses: true)
+        case .working:    return .easeInOut(duration: 0.85).repeatForever(autoreverses: true)
+        case .waiting:    return .easeInOut(duration: 1.6).repeatForever(autoreverses: true)
+        default:          return nil
+        }
+    }
+}
+
+/// One row in the session list.
+struct SessionRow: View {
+    let session: Session
+
+    var body: some View {
+        HStack(spacing: 10) {
+            StatusDot(status: session.state)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(session.project.isEmpty ? "(no project)" : session.project)
+                    .font(.system(size: 13, weight: .medium))
+                    .lineLimit(1)
+                Text(detail)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer()
+            Text(session.state.label)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(session.state.color)
+        }
+        .padding(.vertical, 4)
+        .padding(.horizontal, 8)
+        .opacity(session.age > 300 ? 0.55 : 1)   // dim sessions gone quiet
+    }
+
+    private var detail: String {
+        if session.state == .working && !session.tool.isEmpty {
+            return "\(session.tool) · \(shortID)"
+        }
+        return shortID
+    }
+
+    private var shortID: String { String(session.id.prefix(8)) }
+}
+
+/// The shared session list, used by both the menu-bar panel and the window.
+struct SessionListView: View {
+    @EnvironmentObject var store: SessionStore
+    var showFooter: Bool = true
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if store.sessions.isEmpty {
+                VStack(spacing: 6) {
+                    Image(systemName: "moon.zzz")
+                        .font(.system(size: 22))
+                        .foregroundStyle(.secondary)
+                    Text("No active Claude Code sessions")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 28)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 1) {
+                        ForEach(store.sessions) { SessionRow(session: $0) }
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
+
+            if showFooter {
+                Divider()
+                HStack {
+                    Text("\(store.sessions.count) session\(store.sessions.count == 1 ? "" : "s")")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Quit") { NSApplication.shared.terminate(nil) }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+            }
+        }
+        .frame(minWidth: 300)
+    }
+}
+
+/// The menu-bar dropdown panel: the list plus an "Open Window" affordance.
+struct MenuPanel: View {
+    @EnvironmentObject var store: SessionStore
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SessionListView(showFooter: false)
+            Divider()
+            HStack {
+                Button("Open Window") { openWindow(id: "sessions") }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 11))
+                Spacer()
+                Text("\(store.sessions.count)")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                Button("Quit") { NSApplication.shared.terminate(nil) }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+        }
+        .frame(width: 320)
+        .frame(maxHeight: 420)
+    }
+}
+
+/// The aggregate dot shown in the menu bar itself.
+struct MenuBarLabel: View {
+    @EnvironmentObject var store: SessionStore
+
+    var body: some View {
+        HStack(spacing: 3) {
+            StatusDot(status: store.aggregateStatus, size: 9)
+            if store.attentionCount > 0 {
+                Text("\(store.attentionCount)")
+                    .font(.system(size: 11, weight: .bold))
+            }
+        }
+    }
+}

@@ -1,0 +1,94 @@
+import Foundation
+import Combine
+
+/// Watches ~/.claude-tracker/state/*.json (written by the hook script) and
+/// publishes the current set of sessions. Polls on a short timer — the state
+/// directory is tiny, so this is far simpler than FSEvents and plenty fast.
+final class SessionStore: ObservableObject {
+    @Published private(set) var sessions: [Session] = []
+
+    /// Drop sessions we haven't heard from in this long — covers crashed
+    /// sessions that never delivered a SessionEnd event.
+    private let dropAfter: TimeInterval = 30 * 60
+
+    private let stateDir: URL
+    private var timer: Timer?
+
+    init() {
+        stateDir = FileManager.default
+            .homeDirectoryForCurrentUser
+            .appendingPathComponent(".claude-tracker/state", isDirectory: true)
+    }
+
+    func start() {
+        guard timer == nil else { return }   // idempotent
+        reload()
+        let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+            self?.reload()
+        }
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+
+    func stop() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    private func reload() {
+        let fm = FileManager.default
+        guard let files = try? fm.contentsOfDirectory(
+            at: stateDir,
+            includingPropertiesForKeys: nil,
+            options: [.skipsHiddenFiles]
+        ) else {
+            if !sessions.isEmpty { sessions = [] }
+            return
+        }
+
+        var loaded: [Session] = []
+        for url in files where url.pathExtension == "json" {
+            guard
+                let data = try? Data(contentsOf: url),
+                let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+            else { continue }
+
+            let ts = (raw["ts"] as? Double).map { Date(timeIntervalSince1970: $0) } ?? Date.distantPast
+            if Date().timeIntervalSince(ts) > dropAfter {
+                try? fm.removeItem(at: url)   // garbage-collect dead sessions
+                continue
+            }
+
+            let session = Session(
+                id: raw["session_id"] as? String ?? url.deletingPathExtension().lastPathComponent,
+                project: raw["project"] as? String ?? "",
+                cwd: raw["cwd"] as? String ?? "",
+                state: Status(raw: raw["state"] as? String ?? "unknown"),
+                event: raw["event"] as? String ?? "",
+                tool: raw["tool"] as? String ?? "",
+                timestamp: ts
+            )
+            loaded.append(session)
+        }
+
+        // Attention first, then most-recently-active.
+        loaded.sort {
+            if $0.state.priority != $1.state.priority {
+                return $0.state.priority > $1.state.priority
+            }
+            return $0.timestamp > $1.timestamp
+        }
+
+        self.sessions = loaded
+    }
+
+    /// Highest-priority state across all sessions — drives the menu-bar icon.
+    var aggregateStatus: Status {
+        sessions.map(\.state).max(by: { $0.priority < $1.priority }) ?? .unknown
+    }
+
+    /// How many sessions are actively asking for the user's attention.
+    var attentionCount: Int {
+        sessions.filter { $0.state.needsAttention }.count
+    }
+}
