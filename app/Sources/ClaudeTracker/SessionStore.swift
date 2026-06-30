@@ -107,15 +107,67 @@ final class SessionStore: ObservableObject {
 
     /// Bring the terminal window/tab running this session to the front.
     func focusTerminal(_ session: Session) {
-        guard let tty = session.tty, !tty.isEmpty else { return }
-        let isITerm = (session.termProgram == "iTerm.app")
-        let script = isITerm ? iTermScript(tty: tty) : terminalScript(tty: tty)
         DispatchQueue.global(qos: .userInitiated).async {
+            // Prefer the hook-captured tty; fall back to live discovery for
+            // sessions that predate meta capture (e.g. long-idle ones).
+            var tty = session.tty
+            if tty?.isEmpty != false { tty = self.discoverTTY(forCwd: session.cwd) }
+            guard let tty, !tty.isEmpty else { return }
+
+            let isITerm = (session.termProgram == "iTerm.app")
+            let script = isITerm ? self.iTermScript(tty: tty) : self.terminalScript(tty: tty)
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
             p.arguments = ["-e", script]
             try? p.run()
         }
+    }
+
+    /// Find the claude process whose working directory best matches and return
+    /// its tty. Best-effort fallback when no meta tty was recorded. claude is
+    /// often launched in an ancestor of the session's logical cwd, so we accept
+    /// the longest ancestor match (which also picks an exact match first).
+    private func discoverTTY(forCwd cwd: String) -> String? {
+        let target = trimSlash(cwd)
+        guard !target.isEmpty else { return nil }
+        let shell = """
+        for p in $(pgrep -x claude); do \
+          t=$(ps -o tty= -p $p | tr -d ' '); \
+          c=$(lsof -a -d cwd -p $p -Fn 2>/dev/null | sed -n 's/^n//p' | head -1); \
+          echo "$t|$c"; \
+        done
+        """
+        let out = runShell("/bin/zsh", ["-c", shell])
+        var best: (tty: String, length: Int)?
+        for line in out.split(separator: "\n") {
+            let parts = line.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)
+            guard parts.count == 2 else { continue }
+            let t = String(parts[0])
+            let c = trimSlash(String(parts[1]))
+            guard !t.isEmpty, t != "??", t != "?", !c.isEmpty else { continue }
+            let matches = (c == target) || target.hasPrefix(c + "/")
+            if matches, best == nil || c.count > best!.length {
+                best = (t, c.count)
+            }
+        }
+        return best.map { "/dev/" + $0.tty }
+    }
+
+    private func trimSlash(_ s: String) -> String {
+        s.hasSuffix("/") ? String(s.dropLast()) : s
+    }
+
+    private func runShell(_ launch: String, _ args: [String]) -> String {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: launch)
+        p.arguments = args
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = Pipe()
+        do { try p.run() } catch { return "" }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        return String(data: data, encoding: .utf8) ?? ""
     }
 
     private func terminalScript(tty: String) -> String {

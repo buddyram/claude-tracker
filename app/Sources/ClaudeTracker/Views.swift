@@ -292,7 +292,7 @@ struct CompactGridView: View {
             StatusDot(status: s.state, size: 11)
         }
         .buttonStyle(.plain)
-        .disabled(s.tty == nil)
+        .disabled(s.tty == nil && s.cwd.isEmpty)
     }
 
     private func label(_ s: Session) -> String {
