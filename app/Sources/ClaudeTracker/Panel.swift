@@ -24,8 +24,8 @@ final class PanelController {
     /// re-applied whenever the window resizes (the dot count changes).
     func pinBottomRight() {
         guard let panel, let vf = primaryScreen()?.visibleFrame else { return }
-        panel.setFrameOrigin(NSPoint(x: vf.maxX - panel.frame.width - 14,
-                                     y: vf.minY + 14))
+        panel.setFrameOrigin(NSPoint(x: vf.maxX - panel.frame.width - 5,
+                                     y: vf.minY + 5))
     }
 
     func toggle() {
@@ -66,7 +66,7 @@ final class PanelController {
         p.backgroundColor = .clear         // windowless — only the dots show
         p.hasShadow = false                // no window box; dots carry their own shadow
         p.level = .floating                // stay above normal windows
-        p.isMovableByWindowBackground = true
+        p.isMovableByWindowBackground = false   // fixed in the corner
         p.hidesOnDeactivate = false
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         p.contentView = hosting
