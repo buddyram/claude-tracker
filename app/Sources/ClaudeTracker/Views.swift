@@ -25,8 +25,8 @@ struct StatusDot: View {
     private var scale: CGFloat {
         guard animating else { return 1 }
         switch status {
-        case .permission: return 1.35   // pulse
-        case .working:    return 1.15
+        case .working:    return 1.35   // pulse
+        case .permission: return 1.15
         default:          return 1
         }
     }
@@ -34,7 +34,7 @@ struct StatusDot: View {
     private var opacity: Double {
         guard animating else { return 1 }
         switch status {
-        case .working:    return 0.25   // blink
+        case .permission: return 0.25   // blink
         case .waiting:    return 0.55    // breathe
         default:          return 1
         }
@@ -46,8 +46,8 @@ struct StatusDot: View {
 
     private var animation: Animation? {
         switch status {
-        case .working:    return .easeInOut(duration: 0.45).repeatForever(autoreverses: true)   // blink
-        case .permission: return .easeInOut(duration: 0.85).repeatForever(autoreverses: true)   // pulse
+        case .permission: return .easeInOut(duration: 0.45).repeatForever(autoreverses: true)   // blink
+        case .working:    return .easeInOut(duration: 0.85).repeatForever(autoreverses: true)   // pulse
         case .waiting:    return .easeInOut(duration: 1.6).repeatForever(autoreverses: true)
         default:          return nil
         }
