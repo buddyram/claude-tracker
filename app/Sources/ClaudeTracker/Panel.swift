@@ -16,6 +16,18 @@ final class PanelController {
 
     var isVisible: Bool { panel?.isVisible ?? false }
 
+    private func primaryScreen() -> NSScreen? {
+        NSScreen.screens.first { $0.frame.origin == .zero } ?? NSScreen.main
+    }
+
+    /// Keep the dots pinned to the bottom-right corner of the primary screen,
+    /// re-applied whenever the window resizes (the dot count changes).
+    func pinBottomRight() {
+        guard let panel, let vf = primaryScreen()?.visibleFrame else { return }
+        panel.setFrameOrigin(NSPoint(x: vf.maxX - panel.frame.width - 14,
+                                     y: vf.minY + 14))
+    }
+
     func toggle() {
         if let panel, panel.isVisible {
             panel.orderOut(nil)
@@ -51,8 +63,8 @@ final class PanelController {
             defer: false
         )
         p.isOpaque = false
-        p.backgroundColor = .clear         // only the rounded material shows
-        p.hasShadow = true
+        p.backgroundColor = .clear         // windowless — only the dots show
+        p.hasShadow = false                // no window box; dots carry their own shadow
         p.level = .floating                // stay above normal windows
         p.isMovableByWindowBackground = true
         p.hidesOnDeactivate = false
@@ -66,16 +78,15 @@ final class PanelController {
         let size = (fitted.width > 10 && fitted.height > 10)
             ? fitted : NSSize(width: 120, height: 48)
         p.setContentSize(size)
-
-        // Pin to the top-center of the PRIMARY screen (the one with the menu
-        // bar — its frame origin is always (0,0)), so it lands on the display
-        // the user is actually looking at. NSScreen.main can be a side monitor.
-        let primary = NSScreen.screens.first { $0.frame.origin == .zero }
-            ?? NSScreen.main
-        if let vf = primary?.visibleFrame {
-            p.setFrameOrigin(NSPoint(x: vf.midX - size.width / 2,
-                                     y: vf.maxY - size.height - 8))
-        }
         panel = p
+        pinBottomRight()
+
+        // The hosting view auto-resizes the window as sessions come and go;
+        // re-pin to the corner each time so it never drifts.
+        NotificationCenter.default.addObserver(
+            forName: NSWindow.didResizeNotification, object: p, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.pinBottomRight() }
+        }
     }
 }

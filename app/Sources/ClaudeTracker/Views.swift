@@ -15,6 +15,7 @@ struct StatusDot: View {
             .frame(width: size, height: size)
             .scaleEffect(scale)
             .opacity(opacity)
+            .shadow(color: .black.opacity(0.35), radius: 1.5)            // legible on any wallpaper
             .shadow(color: status.color.opacity(glow ? 0.7 : 0), radius: glow ? 4 : 0)
             .animation(animation, value: animating)
             .onAppear { animating = true }
@@ -280,12 +281,8 @@ struct CompactGridView: View {
                 }
             }
         }
-        .padding(8)
+        .padding(6)
         .frame(maxWidth: 220)   // wrap into rows instead of one ever-wider strip
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(.ultraThinMaterial)
-        )
         .fixedSize(horizontal: false, vertical: true)
     }
 }
