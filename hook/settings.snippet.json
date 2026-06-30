@@ -4,63 +4,81 @@
     "SessionStart": [
       {
         "hooks": [
-          { "type": "command", "command": "python3 /ABSOLUTE/PATH/TO/claude-tracker/hook/ct-event.py idle" }
+          {
+            "type": "command",
+            "command": "python3 /ABSOLUTE/PATH/TO/claude-tracker/hook/ct-event.py idle"
+          }
         ]
       }
     ],
     "UserPromptSubmit": [
       {
         "hooks": [
-          { "type": "command", "command": "python3 /ABSOLUTE/PATH/TO/claude-tracker/hook/ct-event.py working" }
+          {
+            "type": "command",
+            "command": "python3 /ABSOLUTE/PATH/TO/claude-tracker/hook/ct-event.py working"
+          }
         ]
       }
     ],
     "PreToolUse": [
       {
         "hooks": [
-          { "type": "command", "command": "python3 /ABSOLUTE/PATH/TO/claude-tracker/hook/ct-event.py working" }
+          {
+            "type": "command",
+            "command": "python3 /ABSOLUTE/PATH/TO/claude-tracker/hook/ct-event.py working"
+          }
         ]
       }
     ],
     "PostToolUse": [
       {
         "hooks": [
-          { "type": "command", "command": "python3 /ABSOLUTE/PATH/TO/claude-tracker/hook/ct-event.py working" }
+          {
+            "type": "command",
+            "command": "python3 /ABSOLUTE/PATH/TO/claude-tracker/hook/ct-event.py working"
+          }
         ]
       }
     ],
     "PermissionRequest": [
       {
         "hooks": [
-          { "type": "command", "command": "python3 /ABSOLUTE/PATH/TO/claude-tracker/hook/ct-permission.py" }
+          {
+            "type": "command",
+            "command": "python3 /ABSOLUTE/PATH/TO/claude-tracker/hook/ct-permission.py"
+          }
         ]
       }
     ],
     "Notification": [
       {
-        "matcher": "permission_prompt",
-        "hooks": [
-          { "type": "command", "command": "python3 /ABSOLUTE/PATH/TO/claude-tracker/hook/ct-event.py permission" }
-        ]
-      },
-      {
         "matcher": "idle_prompt",
         "hooks": [
-          { "type": "command", "command": "python3 /ABSOLUTE/PATH/TO/claude-tracker/hook/ct-event.py waiting" }
+          {
+            "type": "command",
+            "command": "python3 /ABSOLUTE/PATH/TO/claude-tracker/hook/ct-event.py waiting"
+          }
         ]
       }
     ],
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "python3 /ABSOLUTE/PATH/TO/claude-tracker/hook/ct-event.py idle" }
+          {
+            "type": "command",
+            "command": "python3 /ABSOLUTE/PATH/TO/claude-tracker/hook/ct-event.py idle"
+          }
         ]
       }
     ],
     "SessionEnd": [
       {
         "hooks": [
-          { "type": "command", "command": "python3 /ABSOLUTE/PATH/TO/claude-tracker/hook/ct-event.py ended" }
+          {
+            "type": "command",
+            "command": "python3 /ABSOLUTE/PATH/TO/claude-tracker/hook/ct-event.py ended"
+          }
         ]
       }
     ]

@@ -92,7 +92,9 @@ final class SessionStore: ObservableObject {
             return $0.timestamp > $1.timestamp
         }
 
-        self.sessions = loaded
+        // Only publish when something actually changed — avoids re-rendering
+        // (and resetting the dot animations) on every poll.
+        if loaded != sessions { self.sessions = loaded }
     }
 
     private func readMeta(sessionId: String) -> [String: Any] {

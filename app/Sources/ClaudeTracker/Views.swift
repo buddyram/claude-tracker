@@ -1,15 +1,33 @@
 import SwiftUI
 import AppKit
 
-/// A colored status dot with state-specific animation:
-/// blinking (permission), pulsing (working), gentle breathe (waiting), static otherwise.
+/// A colored status dot. Animation is time-driven via TimelineView so it keeps
+/// running regardless of layout passes (an implicit one-shot animation gets
+/// reset whenever the hosting view relayouts): pulse (working), blink
+/// (permission), breathe (waiting), static otherwise.
 struct StatusDot: View {
     let status: Status
     var size: CGFloat = 11
 
-    @State private var animating = false
-
     var body: some View {
+        if status.isAnimated {
+            TimelineView(.animation) { context in
+                dot(phase: phase(at: context.date))
+            }
+        } else {
+            dot(phase: 1)
+        }
+    }
+
+    /// 0…1 eased oscillation derived purely from the clock.
+    private func phase(at date: Date) -> Double {
+        let period = status.animationPeriod
+        guard period > 0 else { return 1 }
+        let t = date.timeIntervalSinceReferenceDate
+        return (sin(2 * .pi * t / period) + 1) / 2
+    }
+
+    private func dot(phase p: Double) -> some View {
         Circle()
             .fill(status.color)
             .frame(width: size, height: size)
@@ -20,44 +38,30 @@ struct StatusDot: View {
                         .foregroundStyle(.white)
                 }
             }
-            .scaleEffect(scale)
-            .opacity(opacity)
+            .scaleEffect(scale(p))
+            .opacity(opacity(p))
             .shadow(color: .black.opacity(0.35), radius: 1.5)            // legible on any wallpaper
             .shadow(color: status.color.opacity(glow ? 0.7 : 0), radius: glow ? 4 : 0)
-            .animation(animation, value: animating)
-            .onAppear { animating = true }
-            .id(status)   // restart animation when the state changes
     }
 
-    private var scale: CGFloat {
-        guard animating else { return 1 }
+    private func scale(_ p: Double) -> CGFloat {
         switch status {
-        case .working:    return 1.35   // pulse
-        case .permission: return 1.15
+        case .working:    return 1.0 + 0.35 * p   // pulse
+        case .permission: return 1.0 + 0.10 * p
         default:          return 1
         }
     }
 
-    private var opacity: Double {
-        guard animating else { return 1 }
+    private func opacity(_ p: Double) -> Double {
         switch status {
-        case .permission: return 0.25   // blink
-        case .waiting:    return 0.55    // breathe
+        case .permission: return 0.3 + 0.7 * p    // blink
+        case .waiting:    return 0.55 + 0.45 * p   // breathe
         default:          return 1
         }
     }
 
     private var glow: Bool {
         status == .permission || status == .working
-    }
-
-    private var animation: Animation? {
-        switch status {
-        case .permission: return .easeInOut(duration: 0.45).repeatForever(autoreverses: true)   // blink
-        case .working:    return .easeInOut(duration: 0.85).repeatForever(autoreverses: true)   // pulse
-        case .waiting:    return .easeInOut(duration: 1.6).repeatForever(autoreverses: true)
-        default:          return nil
-        }
     }
 }
 

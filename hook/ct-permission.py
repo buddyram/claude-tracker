@@ -59,19 +59,21 @@ def write_state(session_id, cwd, tool, state, request_id, awaiting):
 def main():
     data = json.load(sys.stdin)
     mode, timeout = load_config()
-    if mode != "fallback":
-        return  # terminal-only: let Claude Code prompt as usual
-
     session_id = data.get("session_id") or "unknown"
     cwd = data.get("cwd") or ""
     tool = data.get("tool_name", "")
     request_id = f"{session_id}-{int(time.time() * 1000)}"
 
+    # PermissionRequest fires only for genuine permission prompts, so this is
+    # the accurate red signal. Mark it in BOTH modes (it self-clears when the
+    # next PostToolUse/Stop event arrives). Allow/Deny buttons only in fallback.
+    write_state(session_id, cwd, tool, "permission", request_id, awaiting=(mode == "fallback"))
+
+    if mode != "fallback":
+        return  # terminal-only: let Claude Code show its own prompt
+
     DECISIONS_DIR.mkdir(parents=True, exist_ok=True)
     decision_path = DECISIONS_DIR / f"{request_id}.json"
-
-    # Surface Allow/Deny in the tracker.
-    write_state(session_id, cwd, tool, "permission", request_id, awaiting=True)
 
     behavior = None
     deadline = time.time() + timeout

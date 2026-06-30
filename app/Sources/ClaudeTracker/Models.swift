@@ -53,6 +53,18 @@ enum Status: String {
         self == .permission || self == .waiting
     }
 
+    /// Animation period (seconds) for a full cycle; 0 = static.
+    var animationPeriod: Double {
+        switch self {
+        case .working:    return 1.5   // pulse
+        case .permission: return 0.9   // blink
+        case .waiting:    return 3.0   // breathe
+        default:          return 0
+        }
+    }
+
+    var isAnimated: Bool { animationPeriod > 0 }
+
     /// Distinct SF Symbol per state — used for the menu-bar status item.
     var symbolName: String {
         switch self {
@@ -78,7 +90,7 @@ enum Status: String {
 }
 
 /// One tracked Claude Code session.
-struct Session: Identifiable {
+struct Session: Identifiable, Equatable {
     let id: String          // session_id
     let project: String     // basename of cwd
     let cwd: String

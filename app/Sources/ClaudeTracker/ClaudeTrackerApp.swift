@@ -30,13 +30,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
                         self?.refreshButton()
-                        PanelController.shared.updateSize()
+                        self?.resizePanelIfLayoutChanged()
                     }
                 }
             }
 
         // Always-visible surface, in case the menu-bar item is hidden behind a notch.
         PanelController.shared.showPassively()
+    }
+
+    private var lastLayoutSignature = ""
+
+    /// Only relayout/resize the pill when the grid shape actually changes —
+    /// forcing layout on every 0.5s poll resets the dots' animations.
+    private func resizePanelIfLayoutChanged() {
+        let awaiting = store.sessions.filter(\.awaiting).count
+        let signature = "\(store.sessions.count)|\(awaiting)"
+        guard signature != lastLayoutSignature else { return }
+        lastLayoutSignature = signature
+        PanelController.shared.updateSize()
     }
 
     private func refreshButton() {
