@@ -267,15 +267,15 @@ struct CompactGridView: View {
                     ForEach(store.sessions) { s in
                         if s.awaiting {
                             HStack(spacing: 3) {
-                                StatusDot(status: s.state, size: 11)
+                                dot(for: s)
                                 DecisionButtons(session: s, compact: true)
                             }
                             .padding(.horizontal, 3)
-                            .help("\(s.project.isEmpty ? "(no project)" : s.project) — needs permission")
+                            .help("\(label(s)) — needs permission")
                         } else {
-                            StatusDot(status: s.state, size: 11)
+                            dot(for: s)
                                 .frame(width: 16, height: 16)   // room for pulse/glow
-                                .help("\(s.project.isEmpty ? "(no project)" : s.project) — \(s.state.label)")
+                                .help("\(label(s)) — \(s.state.label) · click to focus terminal")
                         }
                     }
                 }
@@ -284,6 +284,19 @@ struct CompactGridView: View {
         .padding(6)
         .frame(maxWidth: 220)   // wrap into rows instead of one ever-wider strip
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// A dot you can click to focus that session's terminal window.
+    private func dot(for s: Session) -> some View {
+        Button { store.focusTerminal(s) } label: {
+            StatusDot(status: s.state, size: 11)
+        }
+        .buttonStyle(.plain)
+        .disabled(s.tty == nil)
+    }
+
+    private func label(_ s: Session) -> String {
+        s.project.isEmpty ? "(no project)" : s.project
     }
 }
 

@@ -63,8 +63,10 @@ final class SessionStore: ObservableObject {
                 continue
             }
 
+            let sid = raw["session_id"] as? String ?? url.deletingPathExtension().lastPathComponent
+            let meta = readMeta(sessionId: sid)
             let session = Session(
-                id: raw["session_id"] as? String ?? url.deletingPathExtension().lastPathComponent,
+                id: sid,
                 project: raw["project"] as? String ?? "",
                 cwd: raw["cwd"] as? String ?? "",
                 state: Status(raw: raw["state"] as? String ?? "unknown"),
@@ -72,7 +74,9 @@ final class SessionStore: ObservableObject {
                 tool: raw["tool"] as? String ?? "",
                 timestamp: ts,
                 requestId: raw["request_id"] as? String,
-                awaiting: raw["awaiting"] as? Bool ?? false
+                awaiting: raw["awaiting"] as? Bool ?? false,
+                tty: meta["tty"] as? String,
+                termProgram: meta["term_program"] as? String
             )
             loaded.append(session)
         }
@@ -89,6 +93,68 @@ final class SessionStore: ObservableObject {
         }
 
         self.sessions = loaded
+    }
+
+    private func readMeta(sessionId: String) -> [String: Any] {
+        let url = stateDir.deletingLastPathComponent()
+            .appendingPathComponent("meta/\(sessionId).json")
+        guard
+            let data = try? Data(contentsOf: url),
+            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return [:] }
+        return obj
+    }
+
+    /// Bring the terminal window/tab running this session to the front.
+    func focusTerminal(_ session: Session) {
+        guard let tty = session.tty, !tty.isEmpty else { return }
+        let isITerm = (session.termProgram == "iTerm.app")
+        let script = isITerm ? iTermScript(tty: tty) : terminalScript(tty: tty)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+            p.arguments = ["-e", script]
+            try? p.run()
+        }
+    }
+
+    private func terminalScript(tty: String) -> String {
+        """
+        tell application "Terminal"
+          activate
+          repeat with w in windows
+            try
+              repeat with t in tabs of w
+                if tty of t is "\(tty)" then
+                  set selected of t to true
+                  set frontmost of w to true
+                  return
+                end if
+              end repeat
+            end try
+          end repeat
+        end tell
+        """
+    }
+
+    private func iTermScript(tty: String) -> String {
+        """
+        tell application "iTerm2"
+          activate
+          repeat with w in windows
+            repeat with t in tabs of w
+              repeat with s in sessions of t
+                if tty of s is "\(tty)" then
+                  select w
+                  select t
+                  select s
+                  return
+                end if
+              end repeat
+            end repeat
+          end repeat
+        end tell
+        """
     }
 
     /// Flip the permission mode (writes config.json, which the hook reads).

@@ -88,6 +88,8 @@ struct Session: Identifiable {
     let timestamp: Date
     let requestId: String?  // set while a PermissionRequest is pending
     let awaiting: Bool      // true when the app should offer Allow/Deny
+    let tty: String?        // terminal device, e.g. /dev/ttys070 (from meta)
+    let termProgram: String? // e.g. Apple_Terminal, iTerm.app
 
     var age: TimeInterval { Date().timeIntervalSince(timestamp) }
 }
