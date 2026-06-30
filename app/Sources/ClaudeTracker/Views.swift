@@ -13,6 +13,13 @@ struct StatusDot: View {
         Circle()
             .fill(status.color)
             .frame(width: size, height: size)
+            .overlay {
+                if status == .permission {
+                    Image(systemName: "exclamationmark")
+                        .font(.system(size: size * 0.72, weight: .black))
+                        .foregroundStyle(.white)
+                }
+            }
             .scaleEffect(scale)
             .opacity(opacity)
             .shadow(color: .black.opacity(0.35), radius: 1.5)            // legible on any wallpaper
