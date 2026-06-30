@@ -263,7 +263,7 @@ struct CompactGridView: View {
                 StatusDot(status: .unknown, size: 9)
                     .opacity(0.4)
             } else {
-                FlowLayout(spacing: 5) {
+                FlowLayout(spacing: 2) {
                     ForEach(store.sessions) { s in
                         if s.awaiting {
                             HStack(spacing: 3) {
