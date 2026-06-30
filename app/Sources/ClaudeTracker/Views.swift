@@ -257,32 +257,49 @@ struct FlowLayout: Layout {
 struct CompactGridView: View {
     @EnvironmentObject var store: SessionStore
 
+    private let columns = 3
+
+    /// Sessions chunked into rows of `columns` for a grid that grows upward.
+    private var rows: [[Session]] {
+        let s = store.sessions
+        return stride(from: 0, to: s.count, by: columns).map {
+            Array(s[$0 ..< min($0 + columns, s.count)])
+        }
+    }
+
     var body: some View {
         Group {
             if store.sessions.isEmpty {
                 StatusDot(status: .unknown, size: 9)
                     .opacity(0.4)
             } else {
-                FlowLayout(spacing: 2) {
-                    ForEach(store.sessions) { s in
-                        if s.awaiting {
-                            HStack(spacing: 3) {
-                                dot(for: s)
-                                DecisionButtons(session: s, compact: true)
-                            }
-                            .padding(.horizontal, 3)
-                            .help("\(label(s)) — needs permission")
-                        } else {
-                            dot(for: s)
-                                .frame(width: 16, height: 16)   // room for pulse/glow
-                                .help("\(label(s)) — \(s.state.label) · click to focus terminal")
+                VStack(alignment: .trailing, spacing: 2) {
+                    ForEach(rows.indices, id: \.self) { i in
+                        HStack(spacing: 2) {
+                            ForEach(rows[i]) { cell($0) }
                         }
                     }
                 }
             }
         }
         .padding(5)
-        .fixedSize()   // hug the dots on both axes: 1 → square, N → N-wide strip
+        .fixedSize()   // hug the dots: ≤3 → one row, 9 → 3×3 grid
+    }
+
+    @ViewBuilder
+    private func cell(_ s: Session) -> some View {
+        if s.awaiting {
+            HStack(spacing: 3) {
+                dot(for: s)
+                DecisionButtons(session: s, compact: true)
+            }
+            .padding(.horizontal, 3)
+            .help("\(label(s)) — needs permission")
+        } else {
+            dot(for: s)
+                .frame(width: 16, height: 16)   // room for pulse/glow
+                .help("\(label(s)) — \(s.state.label) · click to focus terminal")
+        }
     }
 
     /// A dot you can click to focus that session's terminal window.
