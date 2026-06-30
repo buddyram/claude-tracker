@@ -28,6 +28,9 @@ final class PanelController {
                                      y: vf.minY + 5))
     }
 
+    /// Resize the window to hug the current dots (call when the count changes).
+    func updateSize() { sizeToContent() }
+
     func toggle() {
         if let panel, panel.isVisible {
             panel.orderOut(nil)
@@ -53,8 +56,6 @@ final class PanelController {
         let hosting = NSHostingView(
             rootView: CompactGridView().environmentObject(SessionStore.shared)
         )
-        // Let the SwiftUI content drive the panel's size as sessions come and go.
-        hosting.sizingOptions = [.preferredContentSize]
 
         let p = FloatingPanel(
             contentRect: NSRect(x: 0, y: 0, width: 90, height: 48),
@@ -70,23 +71,20 @@ final class PanelController {
         p.hidesOnDeactivate = false
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         p.contentView = hosting
-
-        // Size to the SwiftUI content, but guard against a 0×0 fitting size
-        // before first layout (which would make the window invisible).
-        hosting.layoutSubtreeIfNeeded()
-        let fitted = hosting.fittingSize
-        let size = (fitted.width > 10 && fitted.height > 10)
-            ? fitted : NSSize(width: 120, height: 48)
-        p.setContentSize(size)
         panel = p
-        pinBottomRight()
+        sizeToContent()   // hug the SwiftUI ideal size + pin to corner
+    }
 
-        // The hosting view auto-resizes the window as sessions come and go;
-        // re-pin to the corner each time so it never drifts.
-        NotificationCenter.default.addObserver(
-            forName: NSWindow.didResizeNotification, object: p, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.pinBottomRight() }
-        }
+    /// Resize the window to the SwiftUI content's ideal size and re-pin.
+    /// intrinsicContentSize reliably reflects the .fixedSize() content.
+    private func sizeToContent() {
+        guard let panel, let hosting = panel.contentView else { return }
+        hosting.invalidateIntrinsicContentSize()
+        hosting.layoutSubtreeIfNeeded()
+        let ideal = hosting.intrinsicContentSize
+        let size = (ideal.width > 8 && ideal.height > 8)
+            ? ideal : NSSize(width: 40, height: 28)
+        panel.setContentSize(size)
+        pinBottomRight()
     }
 }

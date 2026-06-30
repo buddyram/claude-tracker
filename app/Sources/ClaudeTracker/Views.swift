@@ -281,9 +281,8 @@ struct CompactGridView: View {
                 }
             }
         }
-        .padding(6)
-        .frame(maxWidth: 220)   // wrap into rows instead of one ever-wider strip
-        .fixedSize(horizontal: false, vertical: true)
+        .padding(5)
+        .fixedSize()   // hug the dots on both axes: 1 → square, N → N-wide strip
     }
 
     /// A dot you can click to focus that session's terminal window.

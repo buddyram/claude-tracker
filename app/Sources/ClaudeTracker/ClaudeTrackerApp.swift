@@ -25,7 +25,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Repaint the menu-bar glyph whenever sessions change.
         cancellable = store.objectWillChange
             .receive(on: RunLoop.main)
-            .sink { [weak self] in MainActor.assumeIsolated { self?.refreshButton() } }
+            .sink { [weak self] in
+                // Defer so SwiftUI has applied the change before we measure.
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated {
+                        self?.refreshButton()
+                        PanelController.shared.updateSize()
+                    }
+                }
+            }
 
         // Always-visible surface, in case the menu-bar item is hidden behind a notch.
         PanelController.shared.showPassively()
